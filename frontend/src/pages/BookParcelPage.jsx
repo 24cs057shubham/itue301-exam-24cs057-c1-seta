@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../api/api';
 
 export default function BookParcelPage() {
-  const [hubs] = useState([
-    { _id: 'hub1', name: 'Ahmedabad Central Hub', city: 'Ahmedabad', isOperational: true },
-    { _id: 'hub2', name: 'Surat Sorting Hub', city: 'Surat', isOperational: true },
-  ]);
+  const [hubs, setHubs] = useState([]);
+  const [loadingHubs, setLoadingHubs] = useState(true);
   const [originHubId, setOriginHubId] = useState('');
   const [destinationCity, setDestinationCity] = useState('');
   const [weightKg, setWeightKg] = useState('1');
@@ -14,7 +14,42 @@ export default function BookParcelPage() {
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const { token, logout } = useAuth();
   const navigate = useNavigate();
+
+  const handleUnauthorized = () => {
+    logout();
+    navigate('/', { replace: true });
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchHubs() {
+      try {
+        const data = await apiRequest('/hubs', {
+          token,
+          onUnauthorized: handleUnauthorized,
+        });
+        if (isMounted) {
+          setHubs(data.hubs || []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err.message || 'Failed to load hubs');
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingHubs(false);
+        }
+      }
+    }
+
+    fetchHubs();
+    return () => {
+      isMounted = false;
+    };
+  }, [token]);
 
   // Calculate estimated charge during render (not in separate state)
   const numericWeight = parseFloat(weightKg);
@@ -36,8 +71,22 @@ export default function BookParcelPage() {
 
     setSubmitting(true);
     try {
-      setSuccess(`Parcel booked! Estimated charge: ₹${estimatedCharge}`);
-      setTimeout(() => navigate('/my-parcels'), 800);
+      const data = await apiRequest('/parcels', {
+        method: 'POST',
+        token,
+        onUnauthorized: handleUnauthorized,
+        body: {
+          originHubId,
+          destinationCity,
+          weightKg: numericWeight,
+          serviceType,
+        },
+      });
+
+      setSuccess(
+        `Parcel booked! Tracking ID: ${data.parcel.trackingId} | Charge: ₹${data.parcel.charge}`
+      );
+      setTimeout(() => navigate('/my-parcels'), 1000);
     } catch (err) {
       setError(err.message || 'Booking failed');
     } finally {
@@ -60,9 +109,12 @@ export default function BookParcelPage() {
               id="originHubId"
               value={originHubId}
               onChange={(e) => setOriginHubId(e.target.value)}
+              disabled={loadingHubs}
               required
             >
-              <option value="">-- Select Origin Hub --</option>
+              <option value="">
+                {loadingHubs ? 'Loading hubs...' : '-- Select Origin Hub --'}
+              </option>
               {hubs.map((hub) => (
                 <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
                   {hub.name} ({hub.city}) {!hub.isOperational ? '- Non-Operational' : ''}
@@ -113,7 +165,7 @@ export default function BookParcelPage() {
             <strong>Estimated Charge:</strong> ₹{estimatedCharge}
           </div>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button type="submit" className="btn btn-primary" disabled={submitting || loadingHubs}>
             {submitting ? 'Booking...' : 'Book Parcel'}
           </button>
         </form>

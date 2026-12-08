@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../api/api';
 
 export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
@@ -11,8 +12,16 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { token, role, login } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (token) {
+      navigate(role === 'agent' || role === 'admin' ? '/agent' : '/my-parcels', {
+        replace: true,
+      });
+    }
+  }, [token, role, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,15 +29,22 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Placeholder demo login until API integration in Task 2
-      const demoUser = {
-        id: 'demo-user',
-        name: name || 'Demo Customer',
-        email,
-        role: 'customer',
-      };
-      login(demoUser, 'demo-token');
-      navigate('/my-parcels');
+      const endpoint = isRegister ? '/auth/register' : '/auth/login';
+      const payload = isRegister
+        ? { name, email, password, phone }
+        : { email, password };
+
+      const data = await apiRequest(endpoint, {
+        method: 'POST',
+        body: payload,
+      });
+
+      login(data.customer, data.token);
+      navigate(
+        data.customer.role === 'agent' || data.customer.role === 'admin'
+          ? '/agent'
+          : '/my-parcels'
+      );
     } catch (err) {
       setError(err.message || 'Authentication failed');
     } finally {
