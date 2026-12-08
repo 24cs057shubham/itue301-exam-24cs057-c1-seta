@@ -6,11 +6,14 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
+const registerNotificationListener = require('./listeners/notificationListener');
+
+registerNotificationListener();
 
 const app = express();
 
 // Core middleware
-app.use(cors());
+app.use(cors({ exposedHeaders: ['X-Cache'] }));
 app.use(express.json());
 app.use(requestLogger);
 

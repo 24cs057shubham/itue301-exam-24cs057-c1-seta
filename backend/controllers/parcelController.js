@@ -1,5 +1,6 @@
 const Hub = require('../models/Hub');
 const Parcel = require('../models/Parcel');
+const parcelEvents = require('../events/parcelEvents');
 
 const ALLOWED_TRANSITIONS = {
   booked: 'in-transit',
@@ -51,6 +52,13 @@ exports.bookParcel = async (req, res, next) => {
     });
 
     await parcel.populate('originHubId', 'name city');
+
+    // Emit background event and return 201 immediately without waiting
+    parcelEvents.emit('parcel-booked', {
+      trackingId: parcel.trackingId,
+      destinationCity: parcel.destinationCity,
+      email: req.user.email,
+    });
 
     res.status(201).json({
       message: 'Parcel booked successfully',
