@@ -4,6 +4,8 @@ const requestLogger = require('./middleware/requestLogger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
+const hubRoutes = require('./routes/hubRoutes');
+const parcelRoutes = require('./routes/parcelRoutes');
 
 const app = express();
 
@@ -19,6 +21,8 @@ app.get('/api/v1/health', (req, res) => {
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/hubs', hubRoutes);
+app.use('/api/v1/parcels', parcelRoutes);
 
 // 404 and global error handlers (must be last)
 app.use(notFound);
