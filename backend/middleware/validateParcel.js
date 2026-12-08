@@ -15,7 +15,10 @@ const validateParcel = (req, res, next) => {
     });
   }
 
-  const numericWeight = Number(weightKg);
+  const numericWeight =
+    weightKg === undefined || weightKg === null || weightKg === '' || typeof weightKg === 'boolean'
+      ? NaN
+      : Number(weightKg);
   if (Number.isNaN(numericWeight) || numericWeight < 0.1 || numericWeight > 30) {
     return res.status(400).json({
       message: 'weightKg must be a number between 0.1 and 30.',

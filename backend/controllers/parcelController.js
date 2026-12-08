@@ -119,6 +119,9 @@ exports.cancelParcel = async (req, res, next) => {
 exports.updateParcelStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
+    if (!status || typeof status !== 'string') {
+      return res.status(400).json({ message: 'Valid status is required.' });
+    }
     const parcel = await Parcel.findById(req.params.id);
 
     if (!parcel) {

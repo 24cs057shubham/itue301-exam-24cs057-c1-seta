@@ -137,10 +137,10 @@ Measured against local backend (`http://localhost:5000/api/v1/hubs`) with `node-
 
 | Trial | Cache MISS (`X-Cache: MISS`) | Cache HIT (`X-Cache: HIT`) |
 |-------|------------------------------|----------------------------|
-| 1 | 13.25 ms | 4.76 ms |
-| 2 | 12.10 ms | 3.03 ms |
-| 3 | 4.60 ms | 6.47 ms |
-| **Average** | **9.98 ms** | **4.75 ms** |
+| 1 | 3.42 ms | 1.88 ms |
+| 2 | 3.69 ms | 1.49 ms |
+| 3 | 4.09 ms | 2.11 ms |
+| **Average** | **3.73 ms** | **1.83 ms** |
 
 ---
 
